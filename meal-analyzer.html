@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plates - Meal Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .upload-area {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #e8f2ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        .preview-container {
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        .notification.info {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+            text-align: left;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+        }
+
+        .result-title {
+            color: #333;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .result-icon {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+
+        .result-content {
+            color: #555;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+
+        .error {
+            background: #fee;
+            border-left-color: #e74c3c;
+            color: #c0392b;
+        }
+
+        .success {
+            background: #efe;
+            border-left-color: #27ae60;
+        }
+
+        .reset-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .reset-btn:hover {
+            background: #5a6268;
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-area {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <img src="IMG_8102.JPG" alt="Plates Logo" class="logo">
+        <h1>Plates</h1>
+        <p class="subtitle">Upload a photo of your meal to get detailed nutrition analysis</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📸</div>
+            <div class="upload-text">Click to upload or drag & drop</div>
+            <div class="upload-hint">Supports JPG, PNG, GIF (Max 10MB)<br><small>For best results, use JPG or PNG format</small></div>
+            <input type="file" id="imageInput" accept="image/*">
+        </div>
+        
+        <div class="preview-container" id="previewContainer">
+            <img id="imagePreview" class="image-preview" alt="Meal preview">
+            <button class="analyze-btn" id="analyzeBtn">🔍 Analyze Meal</button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div class="loading-text">Analyzing your meal with AI...</div>
+        </div>
+        
+        <div class="results" id="results">
+            <!-- Results will be populated here -->
+        </div>
+        
+        <button class="reset-btn" id="resetBtn" style="display: none;">🔄 Analyze Another Meal</button>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notificationContainer"></div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const API_BASE_URL = 'http://localhost:5001';
+
+        // Upload area click handler
+        uploadArea.addEventListener('click', () => {
+            imageInput.click();
+        });
+
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        // File input handler
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            console.log('📁 File selected:', {
+                name: file.name,
+                type: file.type,
+                size: file.size,
+                lastModified: file.lastModified
+            });
+            
+            if (!file.type.startsWith('image/')) {
+                showNotification('Please select an image file.', 'error');
+                return;
+            }
+            
+            // Warn about AVIF format issues
+            if (file.type === 'image/avif') {
+                showNotification('⚠️ AVIF format may not work properly. Try JPG or PNG for best results.', 'error');
+                return;
+            }
+
+            if (file.size > 10 * 1024 * 1024) {
+                showNotification('File size must be less than 10MB.', 'error');
+                return;
+            }
+            
+            if (file.size === 0) {
+                showNotification('File appears to be empty. Please try a different image.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                uploadArea.style.display = 'none';
+                previewContainer.style.display = 'block';
+                showNotification('Image uploaded successfully! Ready to analyze.', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Analyze button handler
+        analyzeBtn.addEventListener('click', async () => {
+            const file = imageInput.files[0];
+            if (!file) {
+                showNotification('Please select an image first.', 'error');
+                return;
+            }
+
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = '⏳ Analyzing...';
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            showNotification('🍽️ Analyzing your meal with AI...', 'info');
+
+            try {
+                const analysis = await analyzeMeal(file);
+                displayResults(analysis);
+                showNotification('✅ Analysis completed successfully!', 'success');
+            } catch (error) {
+                displayError(error.message);
+                showNotification('❌ Analysis failed. Please try again.', 'error');
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = '🔍 Analyze Meal';
+                loading.style.display = 'none';
+                resetBtn.style.display = 'inline-block';
+            }
+        });
+
+        async function analyzeMeal(file) {
+            console.log('🍽️ Analyzing file:', {
+                name: file.name,
+                type: file.type,
+                size: file.size
+            });
+            
+            // Ensure file is properly loaded
+            if (file.size === 0) {
+                throw new Error('File appears to be empty. Please try a different image.');
+            }
+            
+            // Save the file temporarily and run the Python script
+            const tempPath = await saveFileTemporarily(file);
+            console.log('💾 File saved temporarily:', tempPath);
+            
+            // Run the Python script
+            const analysis = await runPythonScript(tempPath);
+            
+            // Clean up temporary file
+            await cleanupTempFile(tempPath);
+            
+            return analysis;
+        }
+        
+        async function saveFileTemporarily(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    try {
+                        // Convert data URL to blob
+                        const response = await fetch(e.target.result);
+                        const blob = await response.blob();
+                        
+                        // Create a temporary file path
+                        const tempPath = `/tmp/meal_${Date.now()}.jpg`;
+                        
+                        // Send file to backend to save temporarily
+                        const formData = new FormData();
+                        formData.append('file', blob, 'temp_meal.jpg');
+                        formData.append('path', tempPath);
+                        
+                        const response2 = await fetch(`${API_BASE_URL}/save-temp`, {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        if (!response2.ok) {
+                            throw new Error('Failed to save temporary file');
+                        }
+                        
+                        resolve(tempPath);
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        async function runPythonScript(tempPath) {
+            const response = await fetch(`${API_BASE_URL}/run-analysis`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ imagePath: tempPath })
+            });
+            
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Analysis failed');
+            }
+            
+            const data = await response.json();
+            return data.analysis;
+        }
+        
+        async function cleanupTempFile(tempPath) {
+            try {
+                await fetch(`${API_BASE_URL}/cleanup`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ path: tempPath })
+                });
+            } catch (error) {
+                console.warn('Failed to cleanup temp file:', error);
+            }
+        }
+
+        // Notification system
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            
+            container.appendChild(notification);
+            
+            // Trigger animation
+            setTimeout(() => notification.classList.add('show'), 100);
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => container.removeChild(notification), 300);
+            }, 4000);
+        }
+
+        function displayResults(analysis) {
+            results.innerHTML = `
+                <div class="result-card success">
+                    <div class="result-title">
+                        <span class="result-icon">🍽️</span>
+                        Meal Analysis Results
+                    </div>
+                    <div class="result-content">${analysis}</div>
+                </div>
+            `;
+            results.style.display = 'block';
+        }
+
+        function displayError(message) {
+            results.innerHTML = `
+                <div class="result-card error">
+                    <div class="result-title">
+                        <span class="result-icon">❌</span>
+                        Analysis Failed
+                    </div>
+                    <div class="result-content">${message}</div>
+                </div>
+            `;
+            results.style.display = 'block';
+        }
+
+        // Reset button handler
+        resetBtn.addEventListener('click', () => {
+            uploadArea.style.display = 'block';
+            previewContainer.style.display = 'none';
+            results.style.display = 'none';
+            resetBtn.style.display = 'none';
+            imageInput.value = '';
+            showNotification('Ready for a new meal analysis!', 'info');
+        });
+
+        // Check API connection on page load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    showNotification('🚀 API connected successfully!', 'success');
+                } else {
+                    showNotification('⚠️ API connection issue. Please start the backend server.', 'error');
+                }
+            } catch (error) {
+                showNotification('❌ Cannot connect to API. Please start the backend server first.', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
